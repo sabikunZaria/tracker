@@ -2,18 +2,17 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/Authcontext.jsx'
 import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/layout/sidebar.jsx'
 
-function StatCard({ label, value, color }) {
-  const colors = {
-    blue: 'text-blue-600',
-    green: 'text-green-600',
-    red: 'text-red-600',
-    yellow: 'text-yellow-600',
-  }
+function StatCard({ label, value, sub, dotColor }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5">
-      <p className="text-sm text-gray-500 mb-1">{label}</p>
-      <p className={`text-3xl font-bold ${colors[color]}`}>{value}</p>
+    <div className="bg-white border border-gray-100 rounded-xl p-4">
+      <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
+        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: dotColor }}></span>
+        {label}
+      </div>
+      <p className="text-3xl font-medium text-gray-800">{value}</p>
+      <p className="text-xs text-gray-400 mt-1">{sub}</p>
     </div>
   )
 }
@@ -21,29 +20,25 @@ function StatCard({ label, value, color }) {
 function StatusRow({ label, count, total, color }) {
   const percent = total > 0 ? Math.round((count / total) * 100) : 0
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-sm text-gray-600 w-24">{label}</span>
-      <div className="flex-1 bg-gray-100 rounded-full h-2">
+    <div className="flex items-center gap-3 mb-3">
+      <span className="text-xs text-gray-500 w-20">{label}</span>
+      <div className="flex-1 bg-gray-100 rounded-full h-1.5 overflow-hidden">
         <div
-          className={`${color} h-2 rounded-full transition-all`}
-          style={{ width: `${percent}%` }}
-        />
+          className="h-1.5 rounded-full transition-all"
+          style={{ width: `${percent}%`, background: color }}
+        ></div>
       </div>
-      <span className="text-sm text-gray-500 w-8 text-right">{count}</span>
+      <span className="text-xs text-gray-400 w-4 text-right">{count}</span>
     </div>
   )
 }
 
-function Dashboard() {
+export default function Dashboard() {
   const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [stats, setStats] = useState({
-    total: 0,
-    applied: 0,
-    shortlisted: 0,
-    interview: 0,
-    offer: 0,
-    rejected: 0,
+    total: 0, applied: 0, shortlisted: 0,
+    interview: 0, offer: 0, rejected: 0
   })
   const [loading, setLoading] = useState(true)
 
@@ -53,11 +48,7 @@ function Dashboard() {
       .select('status')
       .eq('user_id', user.id)
 
-    if (error) {
-      console.log('Supabase error:', error)
-      setLoading(false)
-      return
-    }
+    if (error) { console.log(error); setLoading(false); return }
 
     const total = data.length
     const applied = data.filter(a => a.status === 'applied').length
@@ -71,79 +62,81 @@ function Dashboard() {
   }
 
   useEffect(() => {
-    if (user) {
-      fetchStats()
-    }
+    if (user) fetchStats()
   }, [user])
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    navigate('/login')
-  }
-
   const responseRate = stats.total > 0
-    ? Math.round(((stats.shortlisted + stats.interview + stats.offer) / stats.total) * 100)
-    : 0
+    ? Math.round(((stats.shortlisted + stats.interview + stats.offer) / stats.total) * 100) : 0
 
   const rejectionRate = stats.total > 0
-    ? Math.round((stats.rejected / stats.total) * 100)
-    : 0
+    ? Math.round((stats.rejected / stats.total) * 100) : 0
+
+  const greeting = () => {
+    const hour = new Date().getHours()
+    if (hour < 12) return 'Good morning'
+    if (hour < 18) return 'Good afternoon'
+    return 'Good evening'
+  }
 
   if (authLoading || loading) return (
-    <div className="min-h-screen flex items-center justify-center text-gray-500">
+    <div className="flex h-screen items-center justify-center text-sm text-gray-400">
       Loading...
     </div>
   )
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex h-screen">
+      <Sidebar />
 
-      <nav className="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
-        <h1 className="text-lg font-bold text-blue-600">InternTrack</h1>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-gray-500">{user.email}</span>
-          <button onClick={handleLogout} className="text-sm text-red-500 hover:underline">
-            Logout
-          </button>
-        </div>
-      </nav>
+      <div className="flex-1 bg-gray-50 overflow-y-auto p-7">
 
-      <div className="max-w-5xl mx-auto px-6 py-8">
-
-        <div className="flex justify-between items-center mb-8">
+        {/* Header */}
+        <div className="flex justify-between items-start mb-7">
           <div>
-            <h2 className="text-2xl font-bold text-gray-800">Dashboard</h2>
-            <p className="text-gray-500 text-sm mt-1">Track your internship journey</p>
+            <h1 className="text-xl font-semibold text-gray-800">
+              {greeting()}, {user?.email?.split('@')[0]} 👋
+            </h1>
+            <p className="text-sm text-gray-400 mt-1">Here's your internship journey so far</p>
           </div>
           <button
             onClick={() => navigate('/applications/new')}
-            className="bg-blue-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition"
+            className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
           >
-            + Add Application
+            <i className="ti ti-plus"></i> Add application
           </button>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <StatCard label="Total Applied" value={stats.total} color="blue" />
-          <StatCard label="Response Rate" value={`${responseRate}%`} color="green" />
-          <StatCard label="Rejection Rate" value={`${rejectionRate}%`} color="red" />
-          <StatCard label="Offers" value={stats.offer} color="yellow" />
+        {/* Stat cards */}
+        <div className="grid grid-cols-4 gap-3 mb-5">
+          <StatCard label="Total applied" value={stats.total} sub="Start tracking today" dotColor="#7C3AED" />
+          <StatCard label="Response rate" value={`${responseRate}%`} sub="Shortlisted + interviews" dotColor="#1D9E75" />
+          <StatCard label="Rejection rate" value={`${rejectionRate}%`} sub="Out of total applied" dotColor="#E24B4A" />
+          <StatCard label="Offers" value={stats.offer} sub="Accepted or pending" dotColor="#EF9F27" />
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h3 className="font-semibold text-gray-700 mb-4">Applications by Status</h3>
-          <div className="space-y-3">
-            <StatusRow label="Applied" count={stats.applied} total={stats.total} color="bg-blue-400" />
-            <StatusRow label="Shortlisted" count={stats.shortlisted} total={stats.total} color="bg-purple-400" />
-            <StatusRow label="Interview" count={stats.interview} total={stats.total} color="bg-yellow-400" />
-            <StatusRow label="Offer" count={stats.offer} total={stats.total} color="bg-green-400" />
-            <StatusRow label="Rejected" count={stats.rejected} total={stats.total} color="bg-red-400" />
+        {/* Bottom cards */}
+        <div className="grid grid-cols-2 gap-3">
+
+          <div className="bg-white border border-gray-100 rounded-xl p-5">
+            <p className="text-sm font-medium text-gray-700 mb-4">Applications by status</p>
+            <StatusRow label="Applied" count={stats.applied} total={stats.total} color="#7C3AED" />
+            <StatusRow label="Shortlisted" count={stats.shortlisted} total={stats.total} color="#6D28D9" />
+            <StatusRow label="Interview" count={stats.interview} total={stats.total} color="#EF9F27" />
+            <StatusRow label="Offer" count={stats.offer} total={stats.total} color="#16A34A" />
+            <StatusRow label="Rejected" count={stats.rejected} total={stats.total} color="#E24B4A" />
           </div>
-        </div>
 
+          <div className="bg-white border border-gray-100 rounded-xl p-5">
+            <p className="text-sm font-medium text-gray-700 mb-4">Recent applications</p>
+            <div className="flex flex-col items-center justify-center h-40 gap-2">
+              <i className="ti ti-inbox text-3xl text-gray-300"></i>
+              <p className="text-sm text-gray-400">No applications yet</p>
+              <p className="text-xs text-gray-300">Add your first one to get started</p>
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
   )
 }
-
-export default Dashboard
